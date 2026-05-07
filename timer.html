@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Relax Timer · Guilt-Free Scroll</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <style>
+        * { box-sizing: border-box; user-select: none; }
+        body {
+            background: #0b1120;
+            color: white;
+            font-family: system-ui, -apple-system, sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 20px;
+        }
+        .timer-card {
+            background: #1e293b;
+            border-radius: 48px;
+            padding: 32px 24px;
+            text-align: center;
+            max-width: 500px;
+            width: 100%;
+            box-shadow: 0 20px 35px -10px black;
+        }
+        .display {
+            font-size: 4rem;
+            font-weight: 700;
+            font-family: monospace;
+            letter-spacing: 4px;
+            background: #0f172a;
+            padding: 32px 16px;
+            border-radius: 32px;
+            margin: 24px 0;
+        }
+        button {
+            background: #334155;
+            border: none;
+            color: white;
+            font-size: 1.5rem;
+            font-weight: 600;
+            padding: 14px 28px;
+            margin: 8px;
+            border-radius: 60px;
+            cursor: pointer;
+            transition: all 0.1s ease;
+        }
+        button:active { transform: scale(0.97); }
+        .start { background: #10b981; }
+        .stop { background: #ef4444; }
+        .reset { background: #3b82f6; }
+        .lap-btn { background: #8b5cf6; }
+        .laps-list {
+            text-align: left;
+            margin-top: 24px;
+            max-height: 250px;
+            overflow-y: auto;
+            background: #0f172a;
+            border-radius: 24px;
+            padding: 12px;
+        }
+        .lap-item {
+            padding: 10px;
+            border-bottom: 1px solid #334155;
+            font-family: monospace;
+        }
+    </style>
+</head>
+<body>
+<div class="timer-card">
+    <h2>📱 SCROLL TIMER</h2>
+    <div class="display" id="timerDisplay">00:00:00</div>
+
+    <div>
+        <button id="startStopBtn" class="start">▶ START</button>
+        <button id="resetLapBtn" class="reset">⟳ RESET</button>
+        <button id="lapBtn" class="lap-btn">⏱️ LAP</button>
+    </div>
+
+    <div class="laps-list" id="lapsList">
+        <div style="color:#64748b; text-align:center;">— laps shown here —</div>
+    </div>
+</div>
+
+<script>
+    // ----- ORIGINAL LAP TIMER LOGIC -----
+    let seconds = 0;
+    let timerInterval = null;
+    let isRunning = false;
+
+    const displayElem = document.getElementById('timerDisplay');
+    const startStopBtn = document.getElementById('startStopBtn');
+    const resetLapBtn = document.getElementById('resetLapBtn');
+    const lapBtn = document.getElementById('lapBtn');
+    const lapsListElem = document.getElementById('lapsList');
+
+    function formatTime(sec) {
+        const hrs = Math.floor(sec / 3600);
+        const mins = Math.floor((sec % 3600) / 60);
+        const secs = sec % 60;
+        return `${hrs.toString().padStart(2,'0')}:${mins.toString().padStart(2,'0')}:${secs.toString().padStart(2,'0')}`;
+    }
+
+    function updateDisplay() {
+        displayElem.innerText = formatTime(seconds);
+    }
+
+    function startTimer() {
+        if (timerInterval) clearInterval(timerInterval);
+        isRunning = true;
+        timerInterval = setInterval(() => {
+            seconds++;
+            updateDisplay();
+        }, 1000);
+        startStopBtn.innerText = '⏸ STOP';
+        startStopBtn.className = 'stop';
+    }
+
+    function stopTimer() {
+        if (timerInterval) {
+            clearInterval(timerInterval);
+            timerInterval = null;
+        }
+        isRunning = false;
+        startStopBtn.innerText = '▶ START';
+        startStopBtn.className = 'start';
+    }
+
+    function resetTimer() {
+        stopTimer();
+        seconds = 0;
+        updateDisplay();
+        // RESET also clears laps (matches your spec: RESET toggles RESET/LAPS but here we just clear laps on reset)
+        clearLaps();
+    }
+
+    function addLap() {
+        const currentTime = formatTime(seconds);
+        const lapDiv = document.createElement('div');
+        lapDiv.className = 'lap-item';
+        lapDiv.innerText = `🔘 Lap at ${currentTime}`;
+        
+        // remove placeholder if present
+        if (lapsListElem.children.length === 1 && lapsListElem.children[0].innerText.includes('laps shown here')) {
+            lapsListElem.innerHTML = '';
+        }
+        lapsListElem.appendChild(lapDiv);
+        lapsListElem.scrollTop = lapsListElem.scrollHeight;
+    }
+
+    function clearLaps() {
+        lapsListElem.innerHTML = '<div style="color:#64748b; text-align:center;">— laps shown here —</div>';
+    }
+
+    // Event bindings
+    startStopBtn.addEventListener('click', () => {
+        if (isRunning) stopTimer();
+        else startTimer();
+    });
+
+    resetLapBtn.addEventListener('click', resetTimer);
+    lapBtn.addEventListener('click', () => {
+        if (!isRunning && seconds === 0) {
+            alert('Start timer or run some time first');
+            return;
+        }
+        addLap();
+    });
+
+    updateDisplay();
+</script>
+</body>
+</html>
